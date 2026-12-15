@@ -1,0 +1,67 @@
+# サイトを作って GitHub Pages に出す。
+#
+# このファイルの元は、非公開リポジトリ (ikebana-okeiko-record-source) の pages-repo/ にある。
+# 直すときは元を直す (pnpm publish-site が、公開リポジトリの中身を元に合わせる)。
+#
+# 起動するのは手動だけ (pnpm publish-site が起動する)。
+# 非公開リポジトリは、読み取り専用の鍵 (secrets.SOURCE_DEPLOY_KEY) で取り込む。
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 公開の途中で次の公開が始まったら、前のものが終わるまで待つ
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the source
+        uses: actions/checkout@v7
+        with:
+          repository: Shinobu-U/ikebana-okeiko-record-source
+          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # 下書き (draft: true) の記録は入らない
+      - name: Build
+        run: pnpm build
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
