@@ -1,4 +1,4 @@
-# Okeiko Record
+# My Okeiko Record
 
 https://shinobu-u.github.io/ikebana-okeiko-record/
 
